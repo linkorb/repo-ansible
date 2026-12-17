@@ -9,7 +9,7 @@ on:
       - 'docs/partials/*.md'
   push:
     branches:
-      - [[ repo.github.default_branch | to_json ]]
+      - [[ repo.github.default_branch ]]
     paths:
       - 'repo.yaml'
       - 'docs/partials/*.md'
@@ -40,24 +40,21 @@ jobs:
     permissions:
       contents: write
     steps:
-      # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          persist-credentials: false
+          persist-credentials: true
 
-      - name: Generate files
-        run: docker run --pull=always --rm -v "$PWD:/app" ghcr.io/linkorb/repo-ansible:latest
-
-      - name: Commit generated changes
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: repo-ansible
         run: |
-          git add .
-          if git diff --cached --quiet; then
-            exit 0
-          fi
+          docker pull ghcr.io/linkorb/repo-ansible:latest >/dev/null
+          docker run --rm -v "$PWD":/app ghcr.io/linkorb/repo-ansible:latest
+
+      - name: commit changes
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: automatic repo-ansible run #0000"
-          gh auth setup-git
-          git push
+          git add .
+          if git commit -m "chore: automatic repo-ansible run #0000"; then
+            git push
+          fi
