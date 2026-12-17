@@ -18,6 +18,24 @@
     src: ./templates/.github/settings.yml.j2
     dest: "{{ repo_path }}/.github/settings.yml"
 
+- name: Prepare disabled rulesets for administrator review
+  vars:
+    rulesets: "{{ repo['$meta'].ruleset_templates }}"
+  when: rulesets.enabled
+  block:
+    - name: Create ruleset template directory
+      ansible.builtin.file:
+        path: "{{ repo_path }}/.github/rulesets"
+        state: directory
+
+    - name: Generate default branch ruleset templates
+      ansible.builtin.template:
+        src: "./templates/.github/rulesets/{{ item }}.json.j2"
+        dest: "{{ repo_path }}/.github/rulesets/repo-ansible-{{ item }}.json"
+      loop:
+        - history
+        - review
+
 - name: Generate .github/workflows directory
   ansible.builtin.file:
     path: "{{ repo_path }}/.github/workflows"
