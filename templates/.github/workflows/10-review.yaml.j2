@@ -2,7 +2,11 @@
 name: Review
 
 on:
+{% if enable_reviewdog or workflow_group in followup_workflows %}
   pull_request:
+{% else %}
+  pull_request_target:
+{% endif %}
     types: [opened, reopened, synchronize]
   workflow_call:
 
@@ -16,10 +20,14 @@ jobs:
     if: github.actor != 'dependabot[bot]'
     continue-on-error: true
     steps:
-      # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
-      - uses: webiny/action-conventional-commits@8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+        # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          GITHUB_TOKEN: ${{ github.token }}
+          persist-credentials: false
+
+      # interesting alternative: https://github.com/cocogitto/cocogitto
+        # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+      - uses: webiny/action-conventional-commits@8bc41ff4e7d423d56fa4905f6ff79209a78776c7
 {% if repo.github.workflows.review_card_check %}
 
       - name: Check Card# reference
@@ -34,7 +42,7 @@ jobs:
           excludeDescription: 'true' # optional: this excludes the description body of a pull request
           excludeTitle: 'true' # optional: this excludes the title of a pull request
           checkAllCommitMessages: 'true' # optional: this checks all commits associated with a pull request
-          accessToken: ${{ github.token }}
+          accessToken: ${{ secrets.GITHUB_TOKEN }} # github access token is only required if checkAllCommitMessages is true
 {% endif %}
 
 {% if enable_reviewdog %}
@@ -43,7 +51,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
+        # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -57,11 +65,8 @@ jobs:
 
   [[ followup_workflow.name ]]-followup:
     needs: commit-conventions
-    # A reusable workflow can receive the caller's secrets. Keep it off fork and Dependabot PRs.
-    if: >-
-      github.event.pull_request == null ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.user.login != 'dependabot[bot]')
+    # Only same-repository PRs can run follow-ups that inherit secrets.
+    if: github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository
     secrets: inherit
     uses: ./[[ followup_workflow.path_from_root ]]
 {% endfor %}

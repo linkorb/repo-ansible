@@ -17,5 +17,5 @@ jobs:
           persist-credentials: false
       - name: Build the proposed generator
         run: docker build -t repo-ansible-test .
-      - name: Test generated workflows and rulesets
+      - name: Test generated workflows
         run: docker run --rm --network none --entrypoint python3 repo-ansible-test -m unittest discover -v -s /opt/repo-ansible/tests
