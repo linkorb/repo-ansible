@@ -6,6 +6,30 @@ properties:
   $meta:
     type: object
     description: repo-ansible specific metadata
+    properties:
+      ruleset_templates:
+        type: object
+        additionalProperties: false
+        description: Generate disabled default-branch rulesets for administrator review outside settings sync.
+        properties:
+          enabled:
+            type: boolean
+            default: false
+            description: Write GitHub import files under .github/rulesets without changing live protection.
+          required_checks:
+            type: array
+            default: []
+            uniqueItems: true
+            items:
+              type: string
+              pattern: '\S'
+            description: GitHub Actions check names to require in addition to independent PR approval.
+          automation_app_id:
+            type: integer
+            minimum: 1
+            not:
+              const: 15368
+            description: Dedicated GitHub App ID for direct writes through the review rule only. The shared GitHub Actions app is excluded.
 
   version:
     type: string

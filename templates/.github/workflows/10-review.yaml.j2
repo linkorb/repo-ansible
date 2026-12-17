@@ -2,25 +2,24 @@
 name: Review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
   workflow_call:
 
 jobs:
   commit-conventions:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     # Don't enforce commit conventions checks for Dependabot
     if: github.actor != 'dependabot[bot]'
     continue-on-error: true
     steps:
-        # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-
-      # interesting alternative: https://github.com/cocogitto/cocogitto
-        # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+      # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
       - uses: webiny/action-conventional-commits@8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
 {% if repo.github.workflows.review_card_check %}
 
       - name: Check Card# reference
@@ -35,15 +34,17 @@ jobs:
           excludeDescription: 'true' # optional: this excludes the description body of a pull request
           excludeTitle: 'true' # optional: this excludes the title of a pull request
           checkAllCommitMessages: 'true' # optional: this checks all commits associated with a pull request
-          accessToken: ${{ secrets.GITHUB_TOKEN }} # github access token is only required if checkAllCommitMessages is true
+          accessToken: ${{ github.token }}
 {% endif %}
 
 {% if enable_reviewdog %}
   code-quality:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-        # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: latest repo-ansible/reviewdog container
@@ -56,6 +57,11 @@ jobs:
 
   [[ followup_workflow.name ]]-followup:
     needs: commit-conventions
+    # A reusable workflow can receive the caller's secrets. Keep it off fork and Dependabot PRs.
+    if: >-
+      github.event.pull_request == null ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login != 'dependabot[bot]')
     secrets: inherit
     uses: ./[[ followup_workflow.path_from_root ]]
 {% endfor %}

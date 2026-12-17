@@ -2,23 +2,22 @@
 name: Review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
   workflow_call:
 
 jobs:
   commit-conventions:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     # Don't enforce commit conventions checks for Dependabot
     if: github.actor != 'dependabot[bot]'
     continue-on-error: true
     steps:
-        # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-
-      # interesting alternative: https://github.com/cocogitto/cocogitto
-        # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+      # v1.3.0 https://github.com/webiny/action-conventional-commits/commit/8bc41ff4e7d423d56fa4905f6ff79209a78776c7
       - uses: webiny/action-conventional-commits@8bc41ff4e7d423d56fa4905f6ff79209a78776c7
+        with:
+          GITHUB_TOKEN: ${{ github.token }}
 

@@ -10,10 +10,61 @@ Note: "repo" hereinafter refers to the repo in which the action is run.
 
 ### Git Checkout (actions/checkout)
 
-Reads the repo.
+Generated checkouts use a full commit SHA and disable persisted credentials.
+Commit checks use the pull request API without checking out code. Workflows that
+inspect proposed changes run on `pull_request`. Reserve [`pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
+for metadata operations such as labels. Never fetch or execute a PR revision
+with the base repository's credentials.
 
-No auth configuration needed - by default sets its "token" input to
-`github.token`.  Recommends using a minimally privileged PAT though.
+### Preview and apply repo-ansible
+
+Changes to `repo.yaml` or `docs/partials/*.md` trigger a read-only preview.
+Open the **preview** job log for the generated diff, including new and deleted
+files. The job no longer posts a PR comment. It uses the published container,
+so release generator changes before merging dependent repository updates.
+
+Only a push to the configured default branch or a manual dispatch on the
+actual default branch can commit generated changes. The token is supplied
+to the commit step only. If any workflows would change, the job stops before
+pushing anything. Regenerate locally and review those changes in a PR.
+
+### Optional default branch rulesets
+
+Set the following in `repo.yaml` to prepare two [GitHub import files](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository#importing-prebuilt-rulesets).
+This opt-in is generator metadata. Older versions accept `$meta` and ignore
+this request. It never adds rules to `.github/settings.yml` or contacts GitHub.
+
+```yaml
+$meta:
+  ruleset_templates:
+    enabled: true
+    required_checks:
+      - Unit tests
+      - Static analysis
+```
+
+Both files target `github.default_branch` (default `main`) and have enforcement
+disabled. An administrator reviews and activates them separately. Test the
+rules and the release process in a disposable repository first.
+
+- `.github/rulesets/repo-ansible-review.json` requires a PR, a fresh independent
+  approval and resolved conversations. Omit `required_checks` for review only.
+  Otherwise use exact GitHub Actions check names. A [skipped job](https://docs.github.com/en/pull-requests/reference/status-checks)
+  can satisfy a required check. Verify any missing test evidence before approval.
+- `.github/rulesets/repo-ansible-history.json` blocks deletion and force pushes.
+  It has no bypass, even for release automation.
+
+Before enabling review rules, move direct writers such as semantic-release
+and repo-ansible to bot PRs or give trusted default-branch jobs a dedicated
+GitHub App. Only in the latter case, set `automation_app_id` under
+`ruleset_templates` to that app's numeric ID. This proposes a bypass of the
+review ruleset only. It does not install the app or switch workflow credentials.
+The shared GitHub Actions app is excluded because other workflows can also
+use its token. No app is exempt by default.
+
+Turning generation off leaves previously generated files and live rules alone.
+Remove obsolete files in a reviewed PR. Keep enforcement and any temporary
+emergency exceptions under independent administrative control.
 
 ### Semantic Release (codfish/semantic-release-action)
 
@@ -78,9 +129,11 @@ inputs without defaults. A file that also declares its own triggers runs
 twice: once on its own and once as a follow-up. Any other numbered file is
 **standalone**: repo-ansible leaves it alone and it runs on its own triggers.
 
-Choose standalone when the check should not receive the parent's secrets
-(`10-review.yaml` runs on `pull_request_target`, so fork PRs reach it) or
-should run only for certain paths (`pull_request` with `paths:`).
+Review follow-ups that inherit secrets are skipped on fork and Dependabot
+PRs, including maintainer reruns. Choose a standalone `pull_request` workflow
+with read-only permissions for checks that can run without secrets or should
+run only for certain paths. Keep write-token and secret sharing disabled for
+private fork PRs.
 
 
 ## Permissions
