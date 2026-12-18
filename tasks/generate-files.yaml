@@ -23,10 +23,13 @@
     rulesets: "{{ repo['$meta'].ruleset_templates }}"
   when: rulesets.enabled
   block:
-    - name: Create ruleset template directory
+    - name: Create directories for the rulesets and their guide
       ansible.builtin.file:
-        path: "{{ repo_path }}/.github/rulesets"
+        path: "{{ repo_path }}/{{ item }}"
         state: directory
+      loop:
+        - .github/rulesets
+        - docs
 
     - name: Generate default branch ruleset templates
       ansible.builtin.template:
@@ -35,6 +38,21 @@
       loop:
         - history
         - review
+
+    - name: Check for an existing branch protection guide
+      ansible.builtin.stat:
+        path: "{{ repo_path }}/docs/branch-protection.md"
+      register: protection_guide
+
+    - name: Generate the branch protection guide without replacing hand-written guides
+      ansible.builtin.template:
+        src: ./templates/docs/branch-protection.md.j2
+        dest: "{{ repo_path }}/docs/branch-protection.md"
+      when: >-
+        not protection_guide.stat.exists or
+        (protection_guide.stat.isreg and
+         (lookup('file', protection_guide.stat.path).splitlines() | first | default(''))
+         == '<!-- ' ~ repo_managed ~ ' -->')
 
 - name: Generate .github/workflows directory
   ansible.builtin.file:
