@@ -3,8 +3,7 @@ name: Auto-run repo-ansible
 
 on:
   workflow_dispatch:
-
-  pull_request_target:
+  pull_request:
     paths:
       - 'repo.yaml'
       - 'docs/partials/*.md'
@@ -16,53 +15,42 @@ on:
       - 'docs/partials/*.md'
 
 permissions:
-  contents: write # allow git commits & push
-  pull-requests: write # allow comments on PR
-  actions: write # allow repo-ansible to update GH-Action workflow files
-
-env:
-  # XXX alternative to missing ternary syntax
-  IS_PULL_REQUEST: ${{ github.event_name == 'pull_request_target' && '1' || '0' }}
+  contents: read
 
 jobs:
-  run:
+  preview:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - if: ${{ env.IS_PULL_REQUEST == '0' }}
+      # v7.0.1 https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Preview generated changes in the job log
+        run: |
+          docker run --pull=always --rm -v "$PWD:/app" ghcr.io/linkorb/repo-ansible:latest
+          # Include new files and staged deletions. Keep generated text out of GITHUB_ENV.
+          git add --intent-to-add .
+          git diff HEAD
+
+  apply:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
         # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: true
-
-      - if: ${{ env.IS_PULL_REQUEST == '1' }}
-        # v6 https://github.com/actions/checkout/commit/de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
-          persist-credentials: false
 
       - name: repo-ansible
         run: |
           docker pull ghcr.io/linkorb/repo-ansible:latest >/dev/null
-          docker run --rm -v "$PWD":/app ghcr.io/linkorb/repo-ansible:latest | tee /tmp/repo_ansible_output
-          export OUTPUT=$(cat /tmp/repo_ansible_output)
-          {
-            echo 'REPO_ANSIBLE_OUTPUT<<EOF'
-            echo "$OUTPUT"
-            echo EOF
-          } >> "$GITHUB_ENV"
+          docker run --rm -v "$PWD":/app ghcr.io/linkorb/repo-ansible:latest
 
-          # intent-to-add lists new files; HEAD keeps the deletions it stages; a file avoids GITHUB_ENV size limits
-          git add --intent-to-add .
-          git diff HEAD > /tmp/repo_ansible_diff
-
-          if ! echo "$OUTPUT" | grep "changed=0"; then
-            echo "REPOSITORY_CHANGED=1" >> "$GITHUB_ENV"
-          fi
-
-
-      - if: ${{ env.IS_PULL_REQUEST == '0' }}
-        name: commit changes
+      - name: commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -70,38 +58,3 @@ jobs:
           if git commit -m "chore: automatic repo-ansible run #0000"; then
             git push
           fi
-
-
-      - if: ${{ env.IS_PULL_REQUEST == '1' && env.REPOSITORY_CHANGED == '1' }}
-        name: bot comment about repo-ansible detected changes
-        # v9 https://github.com/actions/github-script/commit/3a2844b7e9c422d3c10d287c895573f7108da1b3
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
-        with:
-          script: |
-            const changes = process.env.REPO_ANSIBLE_OUTPUT
-            // GitHub comments are capped at 65536 characters
-            const limit = 50000
-            const fullDiff = require('fs').readFileSync('/tmp/repo_ansible_diff', 'utf8')
-            const diff = fullDiff.length > limit
-              ? fullDiff.slice(0, limit) + `\n... truncated: ${fullDiff.length - limit} more characters`
-              : fullDiff
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `Once PR is merged, repo-ansible will run on [[ repo.github.default_branch ]] and the following changes will apply
-
-              \`\`\`shell
-              ${changes}
-              \`\`\`
-
-              <details>
-              <summary>See changes</summary>
-
-              \`\`\`diff
-              ${diff}
-              \`\`\`
-
-              </details>
-            `
-            })

@@ -78,9 +78,17 @@ inputs without defaults. A file that also declares its own triggers runs
 twice: once on its own and once as a follow-up. Any other numbered file is
 **standalone**: repo-ansible leaves it alone and it runs on its own triggers.
 
-Choose standalone when the check should not receive the parent's secrets
-(`10-review.yaml` runs on `pull_request_target`, so fork PRs reach it) or
-should run only for certain paths (`pull_request` with `paths:`).
+Review workflows with reviewdog or callable follow-ups use `pull_request`.
+Only PRs from the same repository can run follow-ups that inherit secrets.
+A fork PR can still run the read-only checks. The metadata-only variant uses
+`pull_request_target` and checks out the base repository. Use a standalone
+`pull_request` workflow for a check that can run on forks without secrets.
+Keep secret and write-token sharing disabled for private forks.
+
+The repo-ansible preview runs on `pull_request` with read-only access for
+both origins. Inspect its job log for the generated diff. The workflow no
+longer needs permission to post PR comments. Only push and manual runs
+can commit generated changes.
 
 
 ## Permissions
