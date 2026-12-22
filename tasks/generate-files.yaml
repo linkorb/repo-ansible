@@ -18,6 +18,31 @@
     src: ./templates/.github/settings.yml.j2
     dest: "{{ repo_path }}/.github/settings.yml"
 
+- name: Document automatic branch protection
+  vars:
+    protection: "{{ repo['$meta'].branch_protection }}"
+  when: protection.manage_all_repository_rulesets
+  block:
+    - name: Create the documentation directory
+      ansible.builtin.file:
+        path: "{{ repo_path }}/docs"
+        state: directory
+
+    - name: Check for an existing branch protection guide
+      ansible.builtin.stat:
+        path: "{{ repo_path }}/docs/branch-protection.md"
+      register: protection_guide
+
+    - name: Generate the branch protection guide without replacing hand-written guides
+      ansible.builtin.template:
+        src: ./templates/docs/branch-protection.md.j2
+        dest: "{{ repo_path }}/docs/branch-protection.md"
+      when: >-
+        not protection_guide.stat.exists or
+        (protection_guide.stat.isreg and
+         (lookup('file', protection_guide.stat.path).splitlines() | first | default(''))
+         == '<!-- ' ~ repo_managed ~ ' -->')
+
 - name: Generate .github/workflows directory
   ansible.builtin.file:
     path: "{{ repo_path }}/.github/workflows"

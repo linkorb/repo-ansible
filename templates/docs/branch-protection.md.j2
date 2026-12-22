@@ -1,0 +1,39 @@
+<!-- {{ repo_managed }} -->
+{% set partial = repo_path + '/docs/partials/branch-protection.md' %}
+{% set has_partial = partial in doc_files_array | map(attribute='path') %}
+# Automatic protection for {{ repo.github.default_branch }}
+
+[repo-ansible](https://github.com/linkorb/repo-ansible) renders the rules from
+`$meta.branch_protection` in [repo.yaml](../repo.yaml) into
+[.github/settings.yml](../.github/settings.yml).
+{% if has_partial %}
+Edit the [project notes](partials/branch-protection.md) to change the guidance below.
+{% endif %}
+
+The Settings app applies the rules when the settings file changes on the default branch.
+A pull request previews the change. **Merging a generated settings change can activate it immediately.**
+Review the full list first. The app can delete other repository rulesets missing from the list.
+Keep mandatory organization rules under independent control.
+
+- History protection blocks deletion and force pushes without exceptions.
+- Review protection requires a PR, a fresh independent approval and resolved conversations.
+{% if protection.required_checks %}
+  Require the branch to be up to date and verify these GitHub Actions checks:
+{% for check in protection.required_checks %}
+  - `{{ check }}`
+{% endfor %}
+{% endif %}
+{% if protection.automation_app_id is defined %}
+- Only the dedicated GitHub App with ID `{{ protection.automation_app_id }}` can bypass review.
+{% else %}
+- No bypass is configured. Direct writes by release and generation jobs will be blocked.
+{% endif %}
+
+Check the effective rules after synchronization. Revert a bad change with a reviewed
+settings update. Removing the opt-in alone leaves applied rules in place.
+{% if has_partial %}
+
+## Project notes
+
+{{ lookup('file', partial) }}
+{% endif %}

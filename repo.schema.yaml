@@ -6,6 +6,32 @@ properties:
   $meta:
     type: object
     description: repo-ansible specific metadata
+    properties:
+      branch_protection:
+        type: object
+        additionalProperties: false
+        description: Sync default branch protection with the Settings app. See docs/branch-protection.md.
+        properties:
+          manage_all_repository_rulesets:
+            type: boolean
+            default: false
+            description: >
+              Publish the complete set of repository rulesets in .github/settings.yml.
+              The Settings app can delete unlisted repository rulesets. Check existing rules before enabling.
+          required_checks:
+            type: array
+            default: []
+            uniqueItems: true
+            items:
+              type: string
+              pattern: '\S'
+            description: GitHub Actions check names to require in addition to independent PR approval.
+          automation_app_id:
+            type: integer
+            minimum: 1
+            not:
+              const: 15368
+            description: Dedicated GitHub App ID for direct writes through the review rule only. The shared GitHub Actions app is excluded.
 
   version:
     type: string
