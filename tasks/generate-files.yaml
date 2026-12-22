@@ -18,26 +18,15 @@
     src: ./templates/.github/settings.yml.j2
     dest: "{{ repo_path }}/.github/settings.yml"
 
-- name: Prepare disabled rulesets for administrator review
+- name: Document automatic branch protection
   vars:
-    rulesets: "{{ repo['$meta'].ruleset_templates }}"
-  when: rulesets.enabled
+    protection: "{{ repo['$meta'].branch_protection }}"
+  when: protection.manage_all_repository_rulesets
   block:
-    - name: Create directories for the rulesets and their guide
+    - name: Create the documentation directory
       ansible.builtin.file:
-        path: "{{ repo_path }}/{{ item }}"
+        path: "{{ repo_path }}/docs"
         state: directory
-      loop:
-        - .github/rulesets
-        - docs
-
-    - name: Generate default branch ruleset templates
-      ansible.builtin.template:
-        src: "./templates/.github/rulesets/{{ item }}.json.j2"
-        dest: "{{ repo_path }}/.github/rulesets/repo-ansible-{{ item }}.json"
-      loop:
-        - history
-        - review
 
     - name: Check for an existing branch protection guide
       ansible.builtin.stat:

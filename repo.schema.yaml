@@ -7,15 +7,17 @@ properties:
     type: object
     description: repo-ansible specific metadata
     properties:
-      ruleset_templates:
+      branch_protection:
         type: object
         additionalProperties: false
-        description: Generate disabled default-branch rulesets for administrator review outside settings sync. See docs/branch-protection.md.
+        description: Sync default branch protection with the Settings app. See docs/branch-protection.md.
         properties:
-          enabled:
+          manage_all_repository_rulesets:
             type: boolean
             default: false
-            description: Write GitHub import files under .github/rulesets without changing live protection.
+            description: >
+              Publish the complete set of repository rulesets in .github/settings.yml.
+              The Settings app can delete unlisted repository rulesets. Check existing rules before enabling.
           required_checks:
             type: array
             default: []
