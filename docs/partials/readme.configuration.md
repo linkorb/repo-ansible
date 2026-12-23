@@ -45,4 +45,4 @@
 | devcontainer<br>repository `string` |ghcr.io/linkorb/php-docker-base| Image to use for devcontainer (registry image URL)|
 | devcontainer<br>tag `string` |php8-review| Image tag|
 | archived `boolean` |false| Setting this option to `true` will cause the repository to be archived. Once archived, it can only be unarchived manually.|
-| omit_files `array` |[]| **EXPERIMENTAL** A list of files to skip during file generation.|
+| omit_files `array` |[]| **EXPERIMENTAL** Skip generation of selected project-owned files. Supports `CONTRIBUTING.md`, `.dockerignore`, `.devcontainer/docker-compose.yml` and `.devcontainer/devcontainer.json`.|

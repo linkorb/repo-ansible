@@ -45,11 +45,19 @@ class ReleasePathsTest(unittest.TestCase):
             self.assertIn("workflow_dispatch", original["on"])
             self.assertEqual("build", original["jobs"]["deploy-followup"]["needs"])
 
+            # Adopting the release filter also regenerates Docker and devcontainer files.
+            local_files = [".dockerignore", ".devcontainer/docker-compose.yml", ".devcontainer/devcontainer.json"]
+            for path in local_files:
+                self.assertTrue((project / path).is_file())
+                (project / path).write_text("local changes\n")
+            config["omit_files"] = local_files
             patterns = ["tests/**", "phpunit.xml.dist", "**/test files/*.yml", "true"]
             config["github_workflows"] = {"release": {"ignore_paths": patterns}}
             filtered = generate()
             self.assertEqual(patterns, filtered["on"]["push"].pop("paths-ignore"))
             self.assertEqual(original, filtered)
+            for path in local_files:
+                self.assertEqual("local changes\n", (project / path).read_text())
 
             config["github_workflows"]["release"]["ignore_paths"] = []
             self.assertEqual(original, generate())

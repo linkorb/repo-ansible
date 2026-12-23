@@ -13,6 +13,7 @@
   when: not repo.devcontainer.custom_docker_compose_yaml
   block:
   - name: generate .devcontainer/docker-compose.yml
+    when: "'.devcontainer/docker-compose.yml' not in repo.omit_files"
     ansible.builtin.template:
       src: "{{ './templates/.devcontainer/docker-compose.yml.j2' }}"
       dest: "{{ repo_path + '/.devcontainer/docker-compose.yml' }}"
@@ -23,6 +24,7 @@
       dest: "{{ repo_path + '/.devcontainer/Dockerfile' }}"
 
 - name: generate .devcontainer/devcontainer.json
+  when: "'.devcontainer/devcontainer.json' not in repo.omit_files"
   ansible.builtin.template:
     src: "{{ './templates/.devcontainer/devcontainer.json.j2' }}"
     dest: "{{ repo_path + '/.devcontainer/devcontainer.json' }}"

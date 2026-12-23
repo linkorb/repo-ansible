@@ -37,6 +37,7 @@
         workflow_group: "90"
 
 - name: generate .dockerignore
+  when: "'.dockerignore' not in repo.omit_files"
   ansible.builtin.template:
     src: ./templates/.dockerignore.j2
     dest: "{{ repo_path }}/.dockerignore"
