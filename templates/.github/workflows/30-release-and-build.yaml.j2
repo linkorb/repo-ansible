@@ -6,6 +6,12 @@ on:
   push:
     branches:
       - [[ repo.github.default_branch ]]
+{% if repo.github_workflows.release.ignore_paths %}
+    paths-ignore:
+{% for path in repo.github_workflows.release.ignore_paths %}
+      - [[ path | to_json ]]
+{% endfor %}
+{% endif %}
 
 permissions:
   contents: write
