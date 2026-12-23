@@ -233,6 +233,16 @@ properties:
         additionalProperties: false
         description: Configuration options for release process
         properties:
+          ignore_paths:
+            type: array
+            default: []
+            uniqueItems: true
+            items:
+              type: string
+              pattern: '^[^!/\s][^\r\n]*$'
+            description: >
+              Skip release, image build and follow-ups when every changed path in a push matches
+              one of these repository-relative GitHub Actions patterns. Manual runs remain available.
           commit_changed_files:
             type: array
             default: [ ]
@@ -441,7 +451,9 @@ properties:
   omit_files:
     type: array
     default: []
-    description: "**EXPERIMENTAL** A list of files to skip during file generation."
+    description: >
+      **EXPERIMENTAL** Skip generation of selected project-owned files. Supports `CONTRIBUTING.md`,
+      `.dockerignore`, `.devcontainer/docker-compose.yml` and `.devcontainer/devcontainer.json`.
     items:
       type: string
 

@@ -57,6 +57,32 @@ to login to the Container Registry - just ensure the repo has Admin role for
 the package it wants to delete.
 
 
+## Skip releases for test-only pushes
+
+When `github.features.sdlc_workflows` is enabled, add the paths that only
+affect tests to your project's `repo.yaml` and run repo-ansible again.
+
+```yaml
+github_workflows:
+  release:
+    ignore_paths:
+      - 'tests/**'
+      - 'phpunit.xml.dist'
+```
+
+The generated `30-release-and-build.yaml` uses
+[GitHub Actions path filters](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore)
+on pushes to the default branch. A push that changes only matching paths
+skips the whole workflow, including semantic-release, Docker publication and
+any `3x-*` follow-ups. A push that also changes `src/App.php` runs as usual,
+even if the commit type is `test`. Independent test workflows and manual
+release runs keep their triggers.
+
+Omit `ignore_paths` or set it to `[]` to keep the original behavior. Use
+repository-relative patterns without a leading slash or negation. Check
+[GitHub's diff limits](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons)
+before enabling this on repositories with very large pushes.
+
 ## Follow-up workflows
 
 The generated parent workflows call your own workflows by file name
