@@ -28,9 +28,12 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
+        before="$(cat .gitrelease 2>/dev/null || true)"
         npm install --no-save semantic-release@25 @semantic-release/changelog@7 @semantic-release/git@11 @semantic-release/exec@7 conventional-changelog@8 @semantic-release/release-notes-generator@14 conventional-changelog-conventionalcommits@9
         npx semantic-release --repository-url ${{ github.server_url }}/${{ github.repository }}
-        echo "release-version=$(cat .gitrelease)" >> "$GITHUB_OUTPUT"
+        after="$(cat .gitrelease 2>/dev/null || true)"
+        echo "release-version=$after" >> "$GITHUB_OUTPUT"
+        echo "released=$([ "$before" != "$after" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       # v4 https://github.com/docker/setup-qemu-action/commit/ce360397dd3f832beb865e1373c09c0e9f86d70a
     - uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a
@@ -53,7 +56,7 @@ jobs:
         tags: |
           type=sha
           type=raw,value=latest,enable={{is_default_branch}}
-          type=raw,value=${{ steps.semantic-release.outputs.release-version }}
+          type=raw,value=${{ steps.semantic-release.outputs.release-version }},enable=${{ steps.semantic-release.outputs.released == 'true' }}
 
       # v4.1 https://github.com/docker/login-action/commit/4907a6ddec9925e35a0a9e82d7399ccc52663121
     - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
@@ -67,7 +70,7 @@ jobs:
       with:
         context: .
         provenance: false
-        push: ${{ github.event_name != 'pull_request' }}
+        push: ${{ steps.semantic-release.outputs.released == 'true' || github.event_name == 'workflow_dispatch' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         # For additional docker build args set github_workflows.build.extra_docker_build_args in the repo.yaml file
